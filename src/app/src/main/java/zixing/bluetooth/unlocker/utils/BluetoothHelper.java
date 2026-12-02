@@ -17,7 +17,7 @@ import android.os.UserManager;
 import java.util.ArrayList;
 import java.util.List;
 
-import zixing.bluetooth.unlocker.Xp.MyXp;
+import zixing.bluetooth.unlocker.Xp.UnlockHooks;
 
 public final class BluetoothHelper {
     public static Object BluetoothControllerImplInstance;
@@ -143,21 +143,21 @@ public final class BluetoothHelper {
                 public void measured(String address, int rssi) { }
                 public void finished(String matched) {
                     if (matched != null) deliver(type, context, matched, signature, legacyAddress);
-                    else if (type == 1) MyXp.SetBluetoothStatus((byte) 1);
+                    else if (type == 1) UnlockHooks.SetBluetoothStatus((byte) 1);
                 }
             });
         } catch (Exception | LinkageError ex) {
             releaseGatt();
-            MyXp.myLog("Bluetooth check failed: " + ex.getClass().getSimpleName());
+            UnlockHooks.myLog("Bluetooth check failed: " + ex.getClass().getSimpleName());
         }
     }
 
     private static void deliver(int type, Context context, String address, String signature, String legacy) {
         List<TrustedDevice> current = ConfigUtil.getDevicesForCheck(type, legacy);
         if (!signature.equals(TrustedDevice.encode(current) + ConfigUtil.getString("rssi", "-50", type))) return;
-        if (type == 1) MyXp.SetBluetoothStatus((byte) 2);
+        if (type == 1) UnlockHooks.SetBluetoothStatus((byte) 2);
         else if (type == 2 && canCheckLockscreen(context)) {
-            MyXp.UnlockPhone();
+            UnlockHooks.UnlockPhone();
             stopPassive();
         }
     }

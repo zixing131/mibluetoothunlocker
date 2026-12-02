@@ -1,6 +1,7 @@
 package zixing.bluetooth.unlocker;
 
 import android.app.Application;
+import android.content.SharedPreferences;
 
 import io.github.libxposed.service.XposedService;
 import io.github.libxposed.service.XposedServiceHelper;
@@ -25,7 +26,7 @@ public class UnlockerApp extends Application implements XposedServiceHelper.OnSe
         SPUtils.isEnableModule = true;
         SPUtils.getInstance().init(this);
         ConfigUtil.initXSP(this);
-        ConfigUtil.syncWithRemote(service);
+        ConfigUtil.syncWithRemote();
         if (MainActivity.self != null) {
             MainActivity.self.runOnUiThread(() -> {
                 if (MainActivity.self != null) {
@@ -47,7 +48,8 @@ public class UnlockerApp extends Application implements XposedServiceHelper.OnSe
         return sService != null;
     }
 
-    public static XposedService getService() {
-        return sService;
+    public static SharedPreferences getRemotePreferences() {
+        XposedService service = sService;
+        return service == null ? null : service.getRemotePreferences(ConfigUtil.REMOTE_GROUP);
     }
 }

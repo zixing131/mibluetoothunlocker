@@ -39,18 +39,5 @@
         </activity>
 
         <activity android:name=".activity.DeviceActivity" />
-        <meta-data
-            android:name="xposedmodule"
-            android:value="true" />
-        <meta-data
-            android:name="xposeddescription"
-            android:value="hook MIUI实现非小米手环蓝牙解锁小米手机(注意：使用本插件可能会降低系统安全性)" />
-        <meta-data
-            android:name="xposedminversion"
-            android:value="102" />
-        <meta-data
-            android:name="xposedscope"
-            android:value="com.android.settings;com.android.systemui" />
-
     </application>
 </manifest>

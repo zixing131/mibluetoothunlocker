@@ -49,7 +49,7 @@ public class BluetoothUiTest {
         isolated.edit().clear().commit();
         SPUtils.getInstance().sp = isolated;
         try {
-            assertNull(UnlockerApp.getService());
+            assertNull(UnlockerApp.getRemotePreferences());
             assertTrue(ConfigUtil.putDevice("AA:BB:CC:DD:EE:01", TrustedDevice.PROXIMITY));
             assertTrue(ConfigUtil.putDevice("AA:BB:CC:DD:EE:02", TrustedDevice.CONNECTED));
             assertEquals(2, ConfigUtil.getDevices(0).size());

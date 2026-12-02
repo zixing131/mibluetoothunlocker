@@ -39,6 +39,21 @@ mibluetoothunlocker 非小米手环蓝牙解锁小米手机的xposed插件
 
 5.1.3版本 设备选择页长按设备可直接在系统中取消蓝牙配对
 
+## 5.3.3：现代版与旧框架兼容版
+
+- **Modern APK** 适用于实现稳定 libxposed API 101 或 102 的框架，配置通过远程偏好同步。
+- **Legacy APK** 面向仍提供 XposedBridge 和 [LSPosed API 93 的配置共享机制](https://github.com/LSPosed/LSPosed/wiki/New-XSharedPreferences) 的旧框架，包括保留旧入口的 API 100 时代 LSPosed（例如 1.9.2）。配置沿用旧版的 `config`，通过 XSharedPreferences 读取。
+- 两个 APK 的包名和签名相同。选其中一个安装，在 LSPosed 勾选系统设置和系统界面后重启。切换构建时，检查设备列表和解锁阈值有无同步。日志中的 `framework=XposedBridge` 表示已走旧版入口。
+
+## 5.3.2：LSPosed 现代 API 兼容
+
+5.3.2 的现代 APK 面向实现稳定 libxposed API 101 或 102 的框架。安装或更新后重启手机，实际加载的 API 可从 LSPosed 的 `onModuleLoaded` 日志确认。
+
+## 5.3.1：HyperOS 4 锁屏兼容
+
+- 适配 [小米 17 的 SystemUI 样本（#9）](https://github.com/zixing131/mibluetoothunlocker/issues/9) 中的 BLE 监听器和密码界面回调。密码界面出现后检查已配置设备，关闭时结束模块发起的 GATT 检测。
+- 更新后重启手机，先用密码解锁一次，再锁屏并打开密码界面测试。LSPosed 日志中的 `onModuleLoaded process=com.android.systemui version=` 和 `SystemUI BLE helper bound` 可用于确认版本及回调绑定。
+
 ## 5.3：设备管理与界面优化
 
 - 主页设备卡片进入「管理解锁设备」，仅显示已配置设备，刷新和设备状态变化后也保持该范围；未配置设备请从右上角「添加配对设备」进入。
@@ -82,7 +97,7 @@ Android 29–34 没有公共 API 可直接借用其他应用的 GATT 客户端�
 - [#4 小米眼镜](https://github.com/zixing131/mibluetoothunlocker/issues/4)：提供明确可选的已配对且已连接模式，避免把不支持 GATT 的音频设备当作 BLE 手环。尚未拿到小米眼镜实测，型号/固件兼容性仍需确认。
 - [#7 OPPO Watch X2 RSSI 失败](https://github.com/zixing131/mibluetoothunlocker/issues/7)：等待连接成功回调后读取信号；失败后延迟 500 ms 重试一次，每次尝试最长 3.5 秒，整轮检测最长 12 秒。检查 GATT 状态和 RSSI，有效期已结束的回调不会解锁。Watch X2 / HyperOS 3、4 尚需实测。
 
-已关闭的 #1（设备类别）、#5（跨品牌闹钟同步）和 #6（LSPosed 更新）不作为此次新增需求；跨品牌闹钟同步未实现。本项目继续使用 libxposed API / service 102。
+已关闭的 #1（设备类别）、#5（跨品牌闹钟同步）和 #6（LSPosed 更新）不作为此次新增需求；跨品牌闹钟同步未实现。
 
 ### 安装与验证
 
@@ -92,9 +107,10 @@ Android 29–34 没有公共 API 可直接借用其他应用的 GATT 客户端�
 
 ```sh
 cd src
-./gradlew :app:assembleDebug :app:assembleRelease :app:testDebugUnitTest :app:lintDebug
+./gradlew :app:assembleRelease :app:testModernDebugUnitTest :app:testLegacyDebugUnitTest :app:lintModernDebug :app:lintLegacyDebug
 # 在允许测试程序启动页面的 Android 设备/模拟器上运行：
-./gradlew :app:connectedDebugAndroidTest
+./gradlew :app:connectedModernDebugAndroidTest
+./gradlew :app:connectedLegacyDebugAndroidTest
 ```
 
 验证结果：5.3 Debug / Release 构建成功；40 项 JVM 测试通过；Lint 0 errors（仍有 warnings）。Android 14 实机上配置存储测试和应用上下文测试通过，界面测试被 MIUI 以 `MIUI Permission Denied Activity` 拒绝启动而超时，尚未通过。以上不等同于互传、眼镜和手表的端到端实测通过，也未完成被动观察优化的实机功耗和时延测量。5.3 实机安装被系统以 `INSTALL_FAILED_USER_RESTRICTED` 拒绝，尚未完成新版界面的实机视觉检查。

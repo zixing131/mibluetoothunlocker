@@ -53,20 +53,19 @@ public final class ReflectUtil {
         throw new NoSuchFieldError(clazz.getName() + "#" + name);
     }
 
-    public static Field getFieldContainingName(Class<?> clazz, String fieldName) {
-        String lowerFieldName = fieldName.toLowerCase();
-        Class<?> current = clazz;
-        while (current != null) {
-            for (Field field : current.getDeclaredFields()) {
-                if (field.getName().toLowerCase().contains(lowerFieldName)) {
-                    field.setAccessible(true);
+    public static Field findFieldWithAliases(Class<?> clazz, Class<?> type, String... names) {
+        for (String name : names) {
+            try {
+                Field field = findField(clazz, name);
+                if (type.isAssignableFrom(field.getType())
+                        && !java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
                     return field;
                 }
+            } catch (NoSuchFieldError ignored) {
+                // A different SystemUI version may use the next known name.
             }
-            current = current.getSuperclass();
         }
-        throw new RuntimeException("Failed to get field: " + fieldName,
-                new NoSuchFieldException("No field containing '" + fieldName + "' found"));
+        throw new NoSuchFieldError(clazz.getName() + "#" + String.join("/", names));
     }
 
     public static int getStaticIntField(Class<?> clazz, String name) {

@@ -2,7 +2,9 @@ package zixing.bluetooth.unlocker.utils;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.annotation.SuppressLint;
 
+import zixing.bluetooth.unlocker.BuildConfig;
 import zixing.bluetooth.unlocker.UnlockerApp;
 
 public class SPUtils {
@@ -21,12 +23,27 @@ public class SPUtils {
     }
 
     public static boolean isEnableModule = false;
+    private boolean legacyPreferences;
 
+    @SuppressLint("WorldReadableFiles")
     public void init(Context context) {
+        if (sp == null && "legacy".equals(BuildConfig.FLAVOR)) {
+            try {
+                // LSPosed API 93 redirects this named preference file for XSharedPreferences.
+                sp = context.getSharedPreferences(ConfigUtil.REMOTE_GROUP, Context.MODE_WORLD_READABLE);
+                legacyPreferences = true;
+            } catch (SecurityException ignored) {
+                // Use the app's private preferences until LSPosed enables the module.
+            }
+        }
         if (sp == null) {
-            sp = context.getSharedPreferences("config", Context.MODE_PRIVATE);
+            sp = context.getSharedPreferences(ConfigUtil.REMOTE_GROUP, Context.MODE_PRIVATE);
         }
         isEnableModule = UnlockerApp.isModuleEnabled();
+    }
+
+    public boolean hasLegacyPreferences() {
+        return legacyPreferences;
     }
 
     public static String getString(String key, String def) {

@@ -16,7 +16,6 @@ import java.io.IOException;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 
-import io.github.libxposed.service.XposedService;
 import zixing.bluetooth.unlocker.UnlockerApp;
 
 public class ConfigUtil {
@@ -36,11 +35,9 @@ public class ConfigUtil {
     public static synchronized boolean enableBasicMode() {
         SharedPreferences local = SPUtils.getInstance().sp;
         if (local == null || !local.edit().putString("devices", "base").putString("mac", BASE_MODE).commit()) return false;
-        XposedService service = UnlockerApp.getService();
-        if (service == null) return true;
         try {
-            return service.getRemotePreferences(REMOTE_GROUP).edit().putString("devices", "base")
-                    .putString("mac", BASE_MODE).commit();
+            SharedPreferences remote = UnlockerApp.getRemotePreferences();
+            return remote == null || remote.edit().putString("devices", "base").putString("mac", BASE_MODE).commit();
         } catch (Exception ex) { myLog("sync basic mode failed: " + ex); return false; }
     }
 
@@ -51,17 +48,13 @@ public class ConfigUtil {
         String primary = devices.isEmpty() ? "" : devices.get(0).address;
         boolean saved = local.edit().putString("devices", encoded).putString("mac", primary).commit();
         if (!saved) return false;
-        XposedService service = UnlockerApp.getService();
-        if (service != null) {
-            try {
-                return service.getRemotePreferences(REMOTE_GROUP).edit()
-                        .putString("devices", encoded).putString("mac", primary).commit();
-            } catch (Exception ex) {
-                myLog("sync devices failed: " + ex);
-                return false;
-            }
+        try {
+            SharedPreferences remote = UnlockerApp.getRemotePreferences();
+            return remote == null || remote.edit().putString("devices", encoded).putString("mac", primary).commit();
+        } catch (Exception ex) {
+            myLog("sync devices failed: " + ex);
+            return false;
         }
-        return true;
     }
 
     public static synchronized boolean putDevice(String address, String mode) {
@@ -120,16 +113,13 @@ public class ConfigUtil {
     public static boolean setString(String data, String value) {
         boolean ok = SPUtils.setString(data, value);
         if (!ok) return false;
-        XposedService service = UnlockerApp.getService();
-        if (service != null) {
-            try {
-                return service.getRemotePreferences(REMOTE_GROUP).edit().putString(data, value).commit();
-            } catch (Exception ex) {
-                myLog("sync remote pref failed: " + ex);
-                return false;
-            }
+        try {
+            SharedPreferences remote = UnlockerApp.getRemotePreferences();
+            return remote == null || remote.edit().putString(data, value).commit();
+        } catch (Exception ex) {
+            myLog("sync remote pref failed: " + ex);
+            return false;
         }
-        return ok;
     }
 
     public static void initXSP(Context context) {
@@ -180,13 +170,11 @@ public class ConfigUtil {
         }
     }
 
-    public static void syncWithRemote(XposedService service) {
+    public static void syncWithRemote() {
         try {
-            if (service == null || SPUtils.getInstance().sp == null) {
-                return;
-            }
-            SharedPreferences remote = service.getRemotePreferences(REMOTE_GROUP);
+            SharedPreferences remote = UnlockerApp.getRemotePreferences();
             SharedPreferences local = SPUtils.getInstance().sp;
+            if (remote == null || local == null) return;
             SharedPreferences.Editor remoteEdit = remote.edit();
             SharedPreferences.Editor localEdit = local.edit();
             boolean localChanged = false;

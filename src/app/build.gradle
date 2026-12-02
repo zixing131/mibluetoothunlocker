@@ -20,7 +20,7 @@ android {
                 def timestamp = new Date().format("yyMMdd_HHmm") // 获取当前时间的格式化字符串
                 def buildType = variant.buildType.name // 获取构建类型名称
                 // 生成 APK 文件名
-                def newName = "${appName}_v${versionName}_${buildType}_${timestamp}.apk"
+                def newName = "${appName}_v${versionName}_${variant.flavorName}_${buildType}_${timestamp}.apk"
                 outputFileName = newName
             }
     }
@@ -29,10 +29,16 @@ android {
         minSdk 29
         //noinspection ExpiredTargetSdkVersion
         targetSdk 31
-        versionCode 58
-        versionName '5.3'
+        versionCode 61
+        versionName '5.3.3'
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    flavorDimensions 'framework'
+    productFlavors {
+        modern { dimension 'framework' }
+        legacy { dimension 'framework' }
     }
 
     buildTypes {
@@ -75,8 +81,10 @@ dependencies {
     implementation 'com.jakewharton:butterknife:10.2.3'
     annotationProcessor 'com.jakewharton:butterknife-compiler:10.2.3'
     implementation 'com.getbase:floatingactionbutton:1.10.1'
-    compileOnly 'io.github.libxposed:api:102.0.0'
-    implementation 'io.github.libxposed:service:102.0.0'
+    // Compile against the oldest modern runtime this module supports.
+    modernCompileOnly 'io.github.libxposed:api:101.0.0'
+    modernImplementation 'io.github.libxposed:service:102.0.0'
+    legacyCompileOnly files('libs/api-82.jar')
 
     testImplementation 'junit:junit:4.13.2'
     androidTestImplementation 'androidx.test.ext:junit:1.1.3'
