@@ -171,6 +171,7 @@ public final class UnlockHooks {
     }
 
     private void hookSettings(ClassLoader classLoader) {
+        SettingsDevicePreference.install(backend, classLoader);
         try {
         final Class<?> MiuiSecurityBluetoothMatchDeviceFragmentClass = ReflectUtil.findClass(
                 "com.android.settings.MiuiSecurityBluetoothMatchDeviceFragment", classLoader);
